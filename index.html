@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#000000" />
+<title>نرجس حبيبي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #000000;
+    --gold: #e4c896;
+    --gold-dim: #8a7350;
+    --crimson: #ff3b5c;
+    --safe-top: env(safe-area-inset-top, 12px);
+    --safe-bottom: env(safe-area-inset-bottom, 16px);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--gold);
+    overflow: hidden;
+    font-family: "IBM Plex Sans Arabic", "Geeza Pro", -apple-system, BlinkMacSystemFont, sans-serif;
+    touch-action: manipulation;
+  }
+
+  #stage {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: #000000;
+  }
+
+  #sceneCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 2;
+  }
+
+  #glowLayer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0;
+    transition: opacity 0.9s ease;
+  }
+
+  /* Header label above sealed envelope */
+  #envelopeHeader {
+    position: fixed;
+    top: calc(var(--safe-top) + 32px);
+    left: 0;
+    right: 0;
+    text-align: center;
+    z-index: 12;
+    pointer-events: none;
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+
+  #envelopeHeader .title {
+    font-size: clamp(27px, 7vw, 38px);
+    font-weight: 600;
+    color: #f6e3c4;
+    text-shadow: 0 0 20px rgba(255, 59, 92, 0.45), 0 0 36px rgba(228, 200, 150, 0.22);
+    margin: 0;
+    line-height: 1.3;
+  }
+
+  /* Clean Digital Letter Sheet rising from inside the envelope pocket */
+  #letterClip {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    pointer-events: none;
+    z-index: 4;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+  }
+
+  #letterPaper {
+    position: relative;
+    width: 100%;
+    background: linear-gradient(180deg, rgba(12, 13, 18, 0.97) 0%, rgba(8, 9, 12, 0.99) 100%);
+    color: #fffaf2;
+    border: 1px solid rgba(228, 200, 150, 0.34);
+    border-bottom: none;
+    border-radius: 14px 14px 0 0;
+    box-shadow:
+      0 -10px 36px rgba(228, 200, 150, 0.12),
+      0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+    padding: 20px 18px 34px;
+    transform: translateY(105%);
+    will-change: transform;
+    overflow: hidden;
+  }
+
+  /* Clean glowing hairline accent along the very top of the card */
+  #letterPaper::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 16%;
+    right: 16%;
+    height: 1.5px;
+    background: linear-gradient(90deg, transparent, rgba(255, 198, 120, 0.85), rgba(255, 86, 118, 0.65), rgba(255, 198, 120, 0.85), transparent);
+    border-radius: 2px;
+  }
+
+  #letterText {
+    font-family: "IBM Plex Sans Arabic", "Geeza Pro", -apple-system, sans-serif;
+    font-size: clamp(15px, 3.9vw, 17.5px);
+    line-height: 1.92;
+    color: #fffaf2;
+    text-shadow: 0 0 8px rgba(255, 224, 176, 0.12);
+    white-space: pre-wrap;
+    text-align: right;
+    direction: rtl;
+    margin: 0;
+    font-weight: 400;
+  }
+
+  .msg-line {
+    display: block;
+    min-height: 0.9em;
+  }
+
+  .msg-line.header-line {
+    text-align: center;
+    font-size: clamp(18px, 4.8vw, 22px);
+    color: #ffd48a;
+    font-weight: 600;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(228, 200, 150, 0.18);
+    text-shadow: 0 0 14px rgba(255, 212, 138, 0.35);
+  }
+
+  .msg-line.end-line {
+    color: #ff9aab;
+    font-weight: 500;
+    margin-top: 6px;
+    text-shadow: 0 0 12px rgba(255, 92, 118, 0.3);
+  }
+
+  .cursor-block {
+    display: inline-block;
+    width: 6px;
+    height: 1.05em;
+    background: #ff5c78;
+    box-shadow: 0 0 10px rgba(255, 92, 118, 0.85);
+    vertical-align: -0.18em;
+    margin-right: 3px;
+    animation: caret 0.8s steps(2, start) infinite;
+  }
+
+  @keyframes caret {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  /* Front ASCII pocket canvas layered neatly over the bottom of the paper */
+  #pocketCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 5;
+    pointer-events: none;
+  }
+
+  /* Bouquet Caption */
+  #bouquetCaption {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: calc(var(--safe-bottom) + 28px);
+    text-align: center;
+    z-index: 12;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 1.2s ease, transform 1.2s ease;
+  }
+
+  #bouquetCaption.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  #bouquetCaption .line-1 {
+    font-size: clamp(22px, 5.8vw, 29px);
+    font-weight: 600;
+    color: #fff4df;
+    text-shadow: 0 0 18px rgba(255, 200, 110, 0.45);
+    margin: 0;
+  }
+
+
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="glowLayer"></div>
+  <canvas id="sceneCanvas"></canvas>
+
+  <div id="letterClip" aria-hidden="true">
+    <div id="letterPaper">
+      <div id="letterText"></div>
+    </div>
+  </div>
+
+  <canvas id="pocketCanvas"></canvas>
+
+  <div id="envelopeHeader">
+    <h1 class="title">نرجس حبيبي</h1>
+  </div>
+
+  <div id="bouquetCaption">
+    <p class="line-1">أسف نرجسي</p>
+  </div>
+
+
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // Exact verbatim message written by the user
+  const MESSAGE_LINES = [
+    { text: 'نرجس حبيبي', cls: 'header-line' },
+    { text: 'اسف بنيتي زعلتج اني اعترف و اعترف اني غلطان' },
+    { text: 'ما جان المفروض هيج اسوي من بدايه' },
+    { text: 'انتي عندي بالدنيا كلها' },
+    { text: 'و اسف لان رجعت نمت و نزلت دموعج' },
+    { text: 'بس صدكي جنت تعبان' },
+    { text: 'اجيتج منا لان اعرف بنفسي غلطان و ماعندي اي تبرير' },
+    { text: 'اني احبج حبيبي و بعد ما اعيده', cls: 'end-line' }
+  ];
+
+  const FULL_CHARS = [];
+  MESSAGE_LINES.forEach((line, lIdx) => {
+    for (let i = 0; i < line.text.length; i++) {
+      FULL_CHARS.push({ lineIdx: lIdx, ch: line.text[i] });
+    }
+    if (lIdx < MESSAGE_LINES.length - 1) {
+      FULL_CHARS.push({ lineIdx: lIdx, ch: '\n' });
+    }
+  });
+
+  // DOM References
+  const sceneCanvas = document.getElementById('sceneCanvas');
+  const pocketCanvas = document.getElementById('pocketCanvas');
+  const ctx = sceneCanvas.getContext('2d');
+  const pCtx = pocketCanvas.getContext('2d');
+  const glowLayer = document.getElementById('glowLayer');
+  const envelopeHeader = document.getElementById('envelopeHeader');
+  const letterClip = document.getElementById('letterClip');
+  const letterPaper = document.getElementById('letterPaper');
+  const letterText = document.getElementById('letterText');
+  const bouquetCaption = document.getElementById('bouquetCaption');
+
+  // Viewport Metrics
+  let W = 0, H = 0, DPR = 1;
+  let envW = 0, envH = 0, envCX = 0;
+  let envCYBase = 0;
+  let envCYLow = 0;
+  let envCY = 0;
+
+  // Timeline State Machine (100% automatic, ends resting gracefully on the glowing bouquet!)
+  // sealed -> opening -> rising -> typing -> reading -> retracting -> closing -> dissolving -> blooming -> bloomed
+  let phase = 'sealed';
+  let phaseTime = 0;
+  let totalTime = 0;
+  let lastFrame = 0;
+
+  let flapAngle = 0;
+  let flapAlpha = 1;
+  let sealScale = 1;
+  let paperRise = 0;
+  let typedCount = 0;
+  let typeAccum = 0;
+
+  let stars = [];
+  let envCells = [];
+  let lineEls = [];
+  let dissolveParticles = [];
+  let bouquetPoints = [];
+  let floatingPetals = [];
+
+  function clamp(v, a, b) {
+    return v < a ? a : v > b ? b : v;
+  }
+
+  function easeInOutCubic(t) {
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+
+  function easeOutCubic(t) {
+    return 1 - Math.pow(1 - t, 3);
+  }
+
+  function easeInCubic(t) {
+    return t * t * t;
+  }
+
+  function setStatus() {}
+
+  function prepareLetterLines() {
+    letterText.innerHTML = '';
+    lineEls = MESSAGE_LINES.map((l) => {
+      const span = document.createElement('span');
+      span.className = 'msg-line' + (l.cls ? ' ' + l.cls : '');
+      letterText.appendChild(span);
+      return span;
+    });
+  }
+
+  function updateLetterClipPosition() {
+    const paperW = Math.min(envW * 0.94, W - 26);
+    const clipBottom = envCY + envH * 0.36;
+    letterClip.style.width = Math.round(paperW) + 'px';
+    letterClip.style.top = '0px';
+    letterClip.style.height = Math.max(120, Math.round(clipBottom)) + 'px';
+  }
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+
+    sceneCanvas.width = Math.round(W * DPR);
+    sceneCanvas.height = Math.round(H * DPR);
+    sceneCanvas.style.width = W + 'px';
+    sceneCanvas.style.height = H + 'px';
+
+    pocketCanvas.width = Math.round(W * DPR);
+    pocketCanvas.height = Math.round(H * DPR);
+    pocketCanvas.style.width = W + 'px';
+    pocketCanvas.style.height = H + 'px';
+
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    pCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    envW = Math.min(W * 0.88, 410);
+    envH = envW * 0.54;
+    envCX = W * 0.5;
+    envCYBase = H * 0.52;
+    envCYLow = H - envH * 0.5 - 28;
+    envCY = (phase === 'sealed' || phase === 'opening') ? envCYBase : envCYLow;
+
+    updateLetterClipPosition();
+    buildStars();
+    buildEnvelopeCells();
+    buildBouquetGeometry();
+  }
+
+  function buildStars() {
+    const count = Math.min(140, Math.round((W * H) / 4000));
+    stars = [];
+    for (let i = 0; i < count; i++) {
+      stars.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        a: 0.1 + Math.random() * 0.4,
+        speed: 0.4 + Math.random() * 1.4,
+        phase: Math.random() * Math.PI * 2,
+        ch: Math.random() > 0.68 ? '+' : (Math.random() > 0.4 ? '·' : '.')
+      });
+    }
+  }
+
+  function buildEnvelopeCells() {
+    envCells = [];
+    const stepX = Math.max(5.8, envW / 60);
+    const stepY = stepX * 1.24;
+    const hw = envW * 0.5;
+    const hh = envH * 0.5;
+
+    for (let y = -hh; y <= hh; y += stepY) {
+      for (let x = -hw; x <= hw; x += stepX) {
+        const u = x / hw;
+        const v = y / hh;
+        const absU = Math.abs(u);
+        const isBorder = absU > 0.955 || Math.abs(v) > 0.925;
+
+        const topV = 0.14 - 1.14 * absU;
+        const botV = -0.10 + 1.10 * absU;
+
+        let panel = 'side';
+        if (v < topV) panel = 'top';
+        else if (v > botV) panel = 'bottom';
+        else panel = u < 0 ? 'left' : 'right';
+
+        const dTop = Math.abs(v - topV);
+        const dBot = Math.abs(v - botV);
+        const isFold = dTop < 0.085 || (dBot < 0.075 && absU > 0.16);
+
+        const baseLum = panel === 'top' ? 0.62 : (panel === 'bottom' ? 0.52 : (panel === 'left' ? 0.36 : 0.42));
+        const grain = (Math.sin(x * 0.48 + y * 0.29) * 0.5 + 0.5) * 0.09;
+        const lum = clamp(isBorder ? 0.98 : (isFold ? 0.96 : baseLum + grain), 0.18, 1);
+
+        const ch = isBorder
+          ? '='
+          : isFold
+            ? (dTop < 0.055 || dBot < 0.05 ? '@' : '#')
+            : (panel === 'top' ? '-' : (panel === 'bottom' ? '=' : '.'));
+
+        envCells.push({ x, y, u, v, panel, isBorder, isFold, lum, ch });
+      }
+    }
+  }
+
+  function isInsideHeart(nx, ny) {
+    const x = nx * 1.18;
+    const y = -ny * 1.18 + 0.12;
+    const a = x * x + y * y - 1;
+    return a * a * a - x * x * y * y * y <= 0;
+  }
+
+  // Symmetrical, fuller, florist-arranged 15-daisy bouquet with champagne-gold ribbon bow
+  function buildBouquetGeometry() {
+    bouquetPoints = [];
+    const scale = Math.min(W, H * 0.88) * 0.00242;
+    const cx = W * 0.5;
+    const tieY = H * 0.585;
+    const stemBottomY = tieY + 112 * scale;
+
+    // Cleanly balanced dome layers (back crown -> mid arc -> lush front hero flowers)
+    const daisies = [
+      // Back crown (evenly spaced arc)
+      { ox: -72, oy: -172, r: 30, tiltX: -0.24, tiltY:  0.22, z: -30, delay: 0.14 },
+      { ox: -24, oy: -194, r: 32, tiltX: -0.08, tiltY:  0.20, z: -34, delay: 0.10 },
+      { ox:  26, oy: -194, r: 32, tiltX:  0.08, tiltY:  0.20, z: -34, delay: 0.12 },
+      { ox:  74, oy: -170, r: 30, tiltX:  0.24, tiltY:  0.22, z: -28, delay: 0.16 },
+
+      // Upper-mid ring
+      { ox: -102, oy: -118, r: 31, tiltX: -0.34, tiltY:  0.10, z: -12, delay: 0.22 },
+      { ox:  -52, oy: -140, r: 35, tiltX: -0.16, tiltY:  0.08, z:   2, delay: 0.18 },
+      { ox:    0, oy: -146, r: 37, tiltX:  0.00, tiltY:  0.06, z:   8, delay: 0.16 },
+      { ox:   52, oy: -140, r: 35, tiltX:  0.16, tiltY:  0.08, z:   2, delay: 0.20 },
+      { ox:  102, oy: -118, r: 31, tiltX:  0.34, tiltY:  0.10, z: -12, delay: 0.24 },
+
+      // Hero front row (full, bright, symmetrical)
+      { ox: -84, oy: -66, r: 32, tiltX: -0.26, tiltY: -0.05, z: 20, delay: 0.28 },
+      { ox: -36, oy: -88, r: 38, tiltX: -0.12, tiltY: -0.05, z: 30, delay: 0.22 },
+      { ox:  36, oy: -88, r: 38, tiltX:  0.12, tiltY: -0.05, z: 30, delay: 0.24 },
+      { ox:  84, oy: -66, r: 32, tiltX:  0.26, tiltY: -0.05, z: 20, delay: 0.30 },
+
+      // Front center anchor daisy
+      { ox:   0, oy: -60, r: 41, tiltX:  0.00, tiltY: -0.08, z: 42, delay: 0.26 },
+      // Soft side accent buds
+      { ox: -62, oy: -102, r: 22, tiltX: -0.20, tiltY: 0.04, z: 14, delay: 0.32 }
+    ];
+
+    // 1. Tightly bound emerald stems fanning smoothly from waist to each daisy
+    for (let dIdx = 0; dIdx < daisies.length; dIdx++) {
+      const d = daisies[dIdx];
+      const topX = cx + d.ox * scale;
+      const topY = tieY + d.oy * scale;
+      const spread = (d.ox / 102);
+      const botX = cx + spread * 28 * scale;
+      const botY = stemBottomY + Math.abs(spread) * 6 * scale;
+      const waistX = cx + spread * 9 * scale;
+
+      const steps = 38;
+      for (let s = 0; s <= steps; s++) {
+        const u = s / steps;
+        const om = 1 - u;
+        const px = om * om * botX + 2 * om * u * waistX + u * u * topX;
+        const py = om * om * botY + 2 * om * u * tieY + u * u * topY;
+
+        bouquetPoints.push({
+          type: 'stem',
+          tx: px,
+          ty: py,
+          tz: -20 + d.z * 0.25,
+          size: (1.9 + 0.5 * (1 - u)) * Math.max(0.85, scale * 1.08),
+          nx: spread * 0.4,
+          ny: -0.2,
+          nz: 0.88,
+          shade: 0.32 + 0.68 * u,
+          delay: (1 - u) * 0.16,
+          seed: Math.random()
+        });
+      }
+    }
+
+    // 2. Sculpted dark-green collar leaves framing both sides behind the bouquet
+    const leafAngles = [-1.05, -0.78, -0.5, 0.5, 0.78, 1.05];
+    for (let i = 0; i < leafAngles.length; i++) {
+      const ang = leafAngles[i];
+      const len = (72 + (i % 2) * 16) * scale;
+      for (let s = 0; s < 18; s++) {
+        const t = s / 17;
+        const widthEnv = Math.sin(t * Math.PI) * 14 * scale;
+        const lx = cx + Math.sin(ang) * t * len;
+        const ly = tieY - Math.cos(ang) * t * len * 0.92 - 8 * scale;
+        for (let w = -2; w <= 2; w++) {
+          bouquetPoints.push({
+            type: 'leaf',
+            tx: lx + Math.cos(ang) * w * (widthEnv * 0.48),
+            ty: ly + Math.sin(ang) * w * (widthEnv * 0.28),
+            tz: -26,
+            size: (1.9 - Math.abs(w) * 0.15) * Math.max(0.85, scale * 1.05),
+            nx: Math.sin(ang) * 0.45,
+            ny: -0.35,
+            nz: 0.8,
+            shade: 0.36 + 0.6 * t * (1 - Math.abs(w) * 0.2),
+            delay: 0.18 + t * 0.14,
+            seed: Math.random()
+          });
+        }
+      }
+    }
+
+    // 3. Lush multi-petal daisies with warm amber-brown recessed rings & bright golden pollen centers
+    for (const d of daisies) {
+      const fx = cx + d.ox * scale;
+      const fy = tieY + d.oy * scale;
+      const rad = d.r * scale;
+
+      const cosTX = Math.cos(d.tiltX), sinTX = Math.sin(d.tiltX);
+      const cosTY = Math.cos(d.tiltY), sinTY = Math.sin(d.tiltY);
+
+      function project(lx, ly, lz) {
+        const x1 = lx * cosTX - lz * sinTX;
+        const z1 = lx * sinTX + lz * cosTX;
+        const y2 = ly * cosTY - z1 * sinTY;
+        const z2 = ly * sinTY + z1 * cosTY;
+        return { x: fx + x1, y: fy + y2, z: d.z * scale + z2 };
+      }
+
+      // Outer petal whorl (clean, crisp radiating white/ivory petals)
+      const petalCount = d.r >= 35 ? 24 : 20;
+      for (let p = 0; p < petalCount; p++) {
+        const a = (p / petalCount) * Math.PI * 2 + (d.ox * 0.02);
+        const pLen = rad * (0.94 + 0.08 * Math.sin(p * 2.7));
+        const pMaxW = rad * 0.125;
+        const ca = Math.cos(a), sa = Math.sin(a);
+
+        for (let s = 0; s < 6; s++) {
+          const u = 0.29 + (s / 5) * 0.71;
+          const wEnv = Math.sin(((u - 0.29) / 0.71) * Math.PI) * pMaxW;
+          const cupZ = Math.sin(u * Math.PI) * rad * 0.12 - Math.pow(u, 2) * rad * 0.07;
+          const cols = s < 4 ? [-1, 0, 1] : [0];
+          for (const c of cols) {
+            const lx = ca * u * pLen - sa * c * wEnv * 0.72;
+            const ly = sa * u * pLen + ca * c * wEnv * 0.72;
+            const proj = project(lx, ly, cupZ);
+            bouquetPoints.push({
+              type: 'petal',
+              tx: proj.x,
+              ty: proj.y,
+              tz: proj.z,
+              size: (1.55 + (1 - Math.abs(c)) * 0.75) * Math.max(0.82, scale * 1.12),
+              nx: ca * 0.45 + d.tiltX * 0.45,
+              ny: sa * 0.45 - 0.25 + d.tiltY * 0.45,
+              nz: 0.82,
+              shade: 0.56 + 0.44 * u,
+              delay: d.delay + u * 0.14,
+              seed: Math.random()
+            });
+          }
+        }
+      }
+
+      // Dense textured golden pollen center with warm rim depth
+      const discPts = d.r >= 35 ? 48 : 34;
+      const discR = rad * 0.29;
+      const golden = 2.399963229728653;
+      for (let i = 0; i < discPts; i++) {
+        const rn = Math.sqrt(i / discPts);
+        const rr = rn * discR;
+        const aa = i * golden;
+        const domeZ = Math.sqrt(Math.max(0, 1 - rn * rn)) * discR * 0.62;
+        const proj = project(Math.cos(aa) * rr, Math.sin(aa) * rr, domeZ);
+        bouquetPoints.push({
+          type: 'center',
+          tx: proj.x,
+          ty: proj.y,
+          tz: proj.z + 1.5,
+          size: (1.9 + 0.55 * (1 - rn)) * Math.max(0.85, scale * 1.12),
+          nx: Math.cos(aa) * 0.35,
+          ny: Math.sin(aa) * 0.35 - 0.2,
+          nz: 0.9,
+          shade: 0.36 + 0.64 * (1 - rn * 0.75),
+          delay: d.delay,
+          seed: Math.random()
+        });
+      }
+    }
+
+    // 4. Crisp, symmetric champagne-gold satin ribbon bow centered at the waist
+    const bowW = 56 * scale;
+    const bowH = 26 * scale;
+    for (const side of [-1, 1]) {
+      // Filled double-layered ribbon loops
+      for (let ring = 0.7; ring <= 1.0; ring += 0.15) {
+        for (let i = 0; i < 42; i++) {
+          const u = (i / 41) * Math.PI * 2;
+          const rx = side * (9 * scale + (Math.cos(u) * 0.5 + 0.5) * bowW * ring);
+          const ry = Math.sin(u) * bowH * ring * (0.65 + 0.35 * Math.sin(u * 0.5 + 0.8));
+          bouquetPoints.push({
+            type: 'ribbon',
+            tx: cx + rx,
+            ty: tieY + ry,
+            tz: 60 + Math.sin(u * 2) * 5,
+            size: 1.85 * Math.max(0.85, scale * 1.08),
+            nx: side * 0.35,
+            ny: Math.sin(u) * 0.55,
+            nz: 0.85,
+            shade: 0.5 + 0.5 * ring,
+            delay: 0.42,
+            seed: Math.random()
+          });
+        }
+      }
+      // Graceful curved ribbon tails with clean notched V-ends
+      for (let t = 0; t < 44; t++) {
+        const u = t / 43;
+        const tailW = (10 + 5 * Math.sin(u * Math.PI)) * scale;
+        const tx = cx + side * (6 * scale + u * 42 * scale + Math.sin(u * 3.8) * 5 * scale);
+        const ty = tieY + (8 * scale + u * 96 * scale);
+        for (let w = -1; w <= 1; w++) {
+          if (u > 0.88 && w === 0) continue;
+          bouquetPoints.push({
+            type: 'ribbon',
+            tx: tx + w * tailW * 0.48,
+            ty: ty + w * 1.8,
+            tz: 58,
+            size: 1.8 * Math.max(0.85, scale * 1.08),
+            nx: side * 0.3,
+            ny: 0.15,
+            nz: 0.9,
+            shade: 0.88 - u * 0.25 + (w === 0 ? 0.12 : -0.06),
+            delay: 0.46 + u * 0.12,
+            seed: Math.random()
+          });
+        }
+      }
+    }
+
+    // Center wrapped ribbon knot
+    for (let y = -8; y <= 8; y += 2.6) {
+      for (let x = -15; x <= 15; x += 2.8) {
+        bouquetPoints.push({
+          type: 'ribbon',
+          tx: cx + x * scale,
+          ty: tieY + y * scale,
+          tz: 68,
+          size: 1.9 * Math.max(0.85, scale * 1.08),
+          nx: x / 18,
+          ny: y / 12,
+          nz: 0.95,
+          shade: 0.72 + 0.28 * (1 - Math.abs(x) / 16),
+          delay: 0.40,
+          seed: Math.random()
+        });
+      }
+    }
+
+    bouquetPoints.sort((a, b) => a.tz - b.tz);
+
+    floatingPetals = [];
+    for (let i = 0; i < 20; i++) {
+      floatingPetals.push({
+        x: cx + (Math.random() - 0.5) * W * 0.7,
+        y: tieY - (Math.random() * 210) * scale,
+        vx: (Math.random() - 0.5) * 14,
+        vy: 10 + Math.random() * 16,
+        sway: Math.random() * Math.PI * 2,
+        size: 1.5 + Math.random() * 2.1,
+        a: 0.28 + Math.random() * 0.5
+      });
+    }
+  }
+
+  function spawnDissolveParticles() {
+    dissolveParticles = [];
+    const totalTarget = bouquetPoints.length;
+    const step = Math.max(1, Math.floor(envCells.length / 720));
+    let idx = 0;
+
+    for (let i = 0; i < envCells.length; i += step) {
+      const c = envCells[i];
+      const target = bouquetPoints[(idx * 7) % totalTarget];
+      dissolveParticles.push({
+        sx: envCX + c.x,
+        sy: envCY + c.y,
+        tx: target.tx,
+        ty: target.ty,
+        vx: (Math.random() - 0.5) * 190,
+        vy: -55 - Math.random() * 180,
+        ch: c.ch,
+        tType: target.type
+      });
+      idx++;
+    }
+  }
+
+  function renderTypedText() {
+    const lineBuffers = MESSAGE_LINES.map(() => '');
+    let activeLineIdx = 0;
+
+    for (let i = 0; i < typedCount && i < FULL_CHARS.length; i++) {
+      const item = FULL_CHARS[i];
+      activeLineIdx = item.lineIdx;
+      if (item.ch !== '\n') lineBuffers[item.lineIdx] += item.ch;
+    }
+
+    for (let l = 0; l < lineEls.length; l++) {
+      const el = lineEls[l];
+      el.textContent = lineBuffers[l];
+      if (l === activeLineIdx && phase === 'typing') {
+        const caret = document.createElement('span');
+        caret.className = 'cursor-block';
+        el.appendChild(caret);
+      }
+    }
+  }
+
+  function drawStars() {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '10px "JetBrains Mono", monospace';
+    for (const s of stars) {
+      const tw = 0.5 + 0.5 * Math.sin(totalTime * s.speed + s.phase);
+      ctx.fillStyle = `rgba(255, 244, 224, ${(s.a * (0.4 + 0.6 * tw)).toFixed(3)})`;
+      ctx.fillText(s.ch, s.x, s.y);
+    }
+  }
+
+  function drawEnvelope(alpha = 1, openAmt = 0, showSeal = true, rearFlapAlpha = 1) {
+    if (alpha <= 0.01) return;
+
+    const hw = envW * 0.5;
+    const hh = envH * 0.5;
+    const fontSize = Math.max(7.0, Math.min(9.2, envW / 44));
+    const fontSpec = `500 ${fontSize}px "JetBrains Mono", monospace`;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = fontSpec;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    pCtx.save();
+    pCtx.clearRect(0, 0, W, H);
+    pCtx.globalAlpha = alpha;
+    pCtx.font = fontSpec;
+    pCtx.textAlign = 'center';
+    pCtx.textBaseline = 'middle';
+
+    // Dark backing behind envelope
+    ctx.fillStyle = `rgba(9, 7, 6, ${(0.92 * alpha).toFixed(3)})`;
+    ctx.fillRect(envCX - hw, envCY - hh, envW, envH);
+
+    // Top flap fades cleanly when the letter sheet rises high above it so nothing looks cluttered
+    if (rearFlapAlpha > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = alpha * rearFlapAlpha;
+      if (openAmt > 0.02) {
+        const openH = Math.sin(clamp(openAmt, 0, 1) * Math.PI * 0.5) * hh * 1.1;
+        ctx.beginPath();
+        ctx.moveTo(envCX - hw, envCY - hh);
+        ctx.lineTo(envCX, envCY - hh - openH);
+        ctx.lineTo(envCX + hw, envCY - hh);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(34, 12, 16, 0.85)';
+        ctx.fill();
+      }
+      for (let i = 0; i < envCells.length; i++) {
+        const c = envCells[i];
+        if (c.panel !== 'top') continue;
+        const distFromTop = c.y - (-hh);
+        const gy = envCY - hh + distFromTop * Math.cos(openAmt * Math.PI);
+        const flipped = Math.cos(openAmt * Math.PI) < 0;
+        const r = flipped ? Math.round(125 + c.lum * 90) : Math.round(150 + c.lum * 95);
+        const g = flipped ? Math.round(58 + c.lum * 48)  : Math.round(128 + c.lum * 82);
+        const b = flipped ? Math.round(68 + c.lum * 46)  : Math.round(90 + c.lum * 60);
+        ctx.fillStyle = `rgba(${r},${g},${b},${(0.45 + 0.55 * c.lum).toFixed(3)})`;
+        ctx.fillText(c.ch, envCX + c.x, gy);
+      }
+      ctx.restore();
+    }
+
+    // Solid pocket mask so the lower edge of the digital sheet tucks neatly inside the envelope
+    pCtx.fillStyle = '#060504';
+    pCtx.beginPath();
+    pCtx.moveTo(envCX - hw, envCY - hh * 0.15);
+    pCtx.lineTo(envCX, envCY + hh * 0.36);
+    pCtx.lineTo(envCX + hw, envCY - hh * 0.15);
+    pCtx.lineTo(envCX + hw, envCY + hh);
+    pCtx.lineTo(envCX - hw, envCY + hh);
+    pCtx.closePath();
+    pCtx.fill();
+
+    let drawnChars = 0;
+    for (let i = 0; i < envCells.length; i++) {
+      const c = envCells[i];
+      if (c.panel === 'top') continue;
+      const r = Math.round(145 + c.lum * 98);
+      const g = Math.round(122 + c.lum * 86);
+      const b = Math.round(86 + c.lum * 60);
+      pCtx.fillStyle = `rgba(${r},${g},${b},${(0.5 + 0.5 * c.lum).toFixed(3)})`;
+      pCtx.fillText(c.ch, envCX + c.x, envCY + c.y);
+      drawnChars++;
+    }
+
+    // Glowing crimson heart wax seal
+    if (showSeal && sealScale > 0.02) {
+      const sealY = envCY + hh * 0.06;
+      const pulse = 1 + 0.07 * Math.sin(totalTime * 3.4);
+      const sRad = Math.min(28, envW * 0.072) * sealScale * pulse;
+
+      const grad = pCtx.createRadialGradient(envCX, sealY, 2, envCX, sealY, sRad * 2.2);
+      grad.addColorStop(0, `rgba(255, 42, 78, ${(0.58 * alpha * sealScale).toFixed(3)})`);
+      grad.addColorStop(0.5, `rgba(180, 18, 45, ${(0.22 * alpha * sealScale).toFixed(3)})`);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      pCtx.fillStyle = grad;
+      pCtx.beginPath();
+      pCtx.arc(envCX, sealY, sRad * 2.2, 0, Math.PI * 2);
+      pCtx.fill();
+
+      pCtx.fillStyle = `rgba(34, 6, 12, ${(0.92 * alpha * sealScale).toFixed(3)})`;
+      pCtx.beginPath();
+      pCtx.arc(envCX, sealY, sRad * 1.15, 0, Math.PI * 2);
+      pCtx.fill();
+      pCtx.strokeStyle = `rgba(255, 88, 112, ${(0.58 * alpha * sealScale).toFixed(3)})`;
+      pCtx.lineWidth = 1.2;
+      pCtx.stroke();
+
+      const hStep = 3.8;
+      pCtx.font = `700 ${Math.max(7, sRad * 0.24)}px "JetBrains Mono", monospace`;
+      for (let hy = -sRad; hy <= sRad; hy += hStep) {
+        for (let hx = -sRad; hx <= sRad; hx += hStep) {
+          if (isInsideHeart(hx / (sRad * 0.96), hy / (sRad * 0.96))) {
+            const hl = clamp(1 - Math.hypot(hx / sRad, hy / sRad) * 0.42, 0.45, 1);
+            const ch = hl > 0.8 ? '@' : hl > 0.6 ? '#' : '=';
+            pCtx.fillStyle = `rgb(${Math.round(220 + 35 * hl)},${Math.round(28 + 58 * hl)},${Math.round(54 + 62 * hl)})`;
+            pCtx.fillText(ch, envCX + hx, sealY + hy);
+            drawnChars++;
+          }
+        }
+      }
+    }
+
+    ctx.restore();
+    pCtx.restore();
+  }
+
+  function drawDissolve(progress) {
+    const e = easeInOutCubic(progress);
+    ctx.save();
+    ctx.font = '8px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    let visible = 0;
+    for (let i = 0; i < dissolveParticles.length; i++) {
+      const p = dissolveParticles[i];
+      const arc = Math.sin(e * Math.PI);
+      const px = p.sx + (p.tx - p.sx) * e + p.vx * arc * 0.3;
+      const py = p.sy + (p.ty - p.sy) * e + p.vy * arc * 0.26;
+
+      if (e < 0.45) {
+        ctx.fillStyle = `rgba(235, 200, 152, ${(0.9 - e * 0.25).toFixed(3)})`;
+      } else if (p.tType === 'petal') {
+        ctx.fillStyle = 'rgba(248, 245, 236, 0.92)';
+      } else if (p.tType === 'center') {
+        ctx.fillStyle = 'rgba(255, 204, 68, 0.95)';
+      } else if (p.tType === 'ribbon') {
+        ctx.fillStyle = 'rgba(232, 182, 92, 0.94)';
+      } else {
+        ctx.fillStyle = 'rgba(84, 158, 72, 0.9)';
+      }
+      ctx.fillText(p.ch, px, py);
+      visible++;
+    }
+    ctx.restore();
+  }
+
+  function drawBouquet(bloomProgress) {
+    // Gentle automatic shifting warm-gold sunset <-> cool silvery-white light sweep
+    const lightPhase = 0.5 + 0.5 * Math.sin(totalTime * 0.48);
+
+    const lightAz = totalTime * 0.35;
+    const lx = Math.cos(lightAz) * 0.65;
+    const ly = -0.5 + Math.sin(lightAz) * 0.14;
+    const lz = 0.78;
+    const lLen = Math.hypot(lx, ly, lz);
+    const lnx = lx / lLen, lny = ly / lLen, lnz = lz / lLen;
+
+    glowLayer.style.opacity = clamp(bloomProgress * 1.1, 0, 1).toFixed(3);
+    if (lightPhase < 0.5) {
+      glowLayer.style.background =
+        'radial-gradient(circle at 50% 38%, rgba(235, 178, 86, 0.18) 0%, rgba(185, 120, 42, 0.06) 32%, rgba(0,0,0,0) 64%)';
+    } else {
+      glowLayer.style.background =
+        'radial-gradient(circle at 50% 38%, rgba(220, 232, 250, 0.16) 0%, rgba(140, 165, 200, 0.06) 32%, rgba(0,0,0,0) 64%)';
+    }
+
+    const sway = Math.sin(totalTime * 0.65) * 3.5;
+    let count = 0;
+
+    for (let i = 0; i < bouquetPoints.length; i++) {
+      const p = bouquetPoints[i];
+      const lp = clamp((bloomProgress - p.delay) / 0.34, 0, 1);
+      if (lp <= 0) continue;
+
+      const ep = easeOutCubic(lp);
+      const swayFactor = clamp((H * 0.7 - p.ty) / (H * 0.5), 0, 1);
+      const px = p.tx + sway * swayFactor;
+      const py = p.ty;
+
+      const dot = clamp(p.nx * lnx + p.ny * lny + p.nz * lnz, 0, 1);
+      const lum = clamp(0.28 + 0.68 * dot + (p.shade - 0.5) * 0.24, 0.16, 1);
+
+      let r, g, b;
+      if (p.type === 'petal') {
+        const wR = 168 + lum * 87;
+        const wG = 124 + lum * 92;
+        const wB = 58  + lum * 56;
+        const cR = 178 + lum * 77;
+        const cG = 182 + lum * 73;
+        const cB = 186 + lum * 69;
+        r = Math.round(wR + (cR - wR) * lightPhase);
+        g = Math.round(wG + (cG - wG) * lightPhase);
+        b = Math.round(wB + (cB - wB) * lightPhase);
+      } else if (p.type === 'center') {
+        r = Math.round(168 + lum * 87);
+        g = Math.round(108 + lum * 102);
+        b = Math.round(14  + lum * 42 + lightPhase * 18);
+      } else if (p.type === 'ribbon') {
+        r = Math.round(178 + lum * 77);
+        g = Math.round(134 + lum * 86 + lightPhase * 14);
+        b = Math.round(64  + lum * 78 + lightPhase * 32);
+      } else {
+        r = Math.round(46 + lum * 66 * (1 - lightPhase * 0.25));
+        g = Math.round(78 + lum * 116);
+        b = Math.round(30 + lum * 46 + lightPhase * 20);
+      }
+
+      ctx.fillStyle = `rgba(${r},${g},${b},${ep.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(px, py, p.size * (0.65 + 0.35 * ep), 0, Math.PI * 2);
+      ctx.fill();
+      count++;
+    }
+
+    if (bloomProgress > 0.65) {
+      const fAlpha = clamp((bloomProgress - 0.65) / 0.35, 0, 1);
+      for (const fp of floatingPetals) {
+        const fx = fp.x + Math.sin(totalTime * 1.2 + fp.sway) * 16;
+        const g = Math.round(215 + 32 * lightPhase);
+        const b = Math.round(158 + 86 * lightPhase);
+        ctx.fillStyle = `rgba(242,${g},${b},${(fp.a * fAlpha).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(fx, fp.y, fp.size * 1.6, fp.size * 0.85, Math.sin(totalTime + fp.sway), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+  }
+
+  function updateFloatingPetals(dt) {
+    for (const fp of floatingPetals) {
+      fp.y += fp.vy * dt;
+      fp.x += fp.vx * dt * 0.22;
+      if (fp.y > H * 0.78) {
+        fp.y = H * 0.14 + Math.random() * 60;
+        fp.x = W * 0.5 + (Math.random() - 0.5) * W * 0.7;
+      }
+    }
+  }
+
+  function update(dt) {
+    totalTime += dt;
+    phaseTime += dt;
+
+    if (phase === 'sealed') {
+      if (phaseTime >= 1.15) {
+        phase = 'opening';
+        phaseTime = 0;
+        envelopeHeader.style.opacity = '0';
+        envelopeHeader.style.transform = 'translateY(-14px)';
+        setStatus('letter.opening', false);
+      }
+    } else if (phase === 'opening') {
+      const dur = 1.0;
+      const t = clamp(phaseTime / dur, 0, 1);
+      const e = easeInOutCubic(t);
+      flapAngle = e;
+      sealScale = clamp(1 - t * 2.4, 0, 1);
+      envCY = envCYBase + (envCYLow - envCYBase) * e;
+      updateLetterClipPosition();
+      if (t >= 1) {
+        phase = 'rising';
+        phaseTime = 0;
+        letterClip.style.opacity = '1';
+        setStatus('letter.rising', false);
+      }
+    } else if (phase === 'rising') {
+      const dur = 0.65;
+      const t = clamp(phaseTime / dur, 0, 1);
+      paperRise = easeOutCubic(t);
+      // Fade rear triangular flap out smoothly as the card rises so the top edge is super clean!
+      flapAlpha = clamp(1 - t * 1.4, 0, 1);
+      letterPaper.style.transform = `translateY(${(105 * (1 - paperRise)).toFixed(2)}%)`;
+      if (t >= 1) {
+        flapAlpha = 0;
+        phase = 'typing';
+        phaseTime = 0;
+        typeAccum = 0;
+        typedCount = 0;
+        setStatus('letter.typing', false);
+      }
+    } else if (phase === 'typing') {
+      typeAccum += dt * 24;
+      let changed = false;
+      while (typeAccum >= 1 && typedCount < FULL_CHARS.length) {
+        const ch = FULL_CHARS[typedCount].ch;
+        typeAccum -= ch === '\n' ? 4.0 : 1;
+        typedCount++;
+        changed = true;
+      }
+      if (changed) {
+        renderTypedText();
+        letterPaper.style.transform = 'translateY(0%)';
+      }
+      if (typedCount >= FULL_CHARS.length) {
+        renderTypedText();
+        phase = 'reading';
+        phaseTime = 0;
+        setStatus('letter.reading', false);
+      }
+    } else if (phase === 'reading') {
+      if (phaseTime >= 7.5) {
+        phase = 'retracting';
+        phaseTime = 0;
+        setStatus('letter.retracting', false);
+      }
+    } else if (phase === 'retracting') {
+      const dur = 1.0;
+      const t = clamp(phaseTime / dur, 0, 1);
+      const e = easeInCubic(t);
+      flapAlpha = clamp(t * 1.4, 0, 1);
+      letterPaper.style.transform = `translateY(${(105 * e).toFixed(2)}%)`;
+      if (t >= 1) {
+        flapAlpha = 1;
+        letterClip.style.opacity = '0';
+        phase = 'closing';
+        phaseTime = 0;
+        setStatus('letter.closing', false);
+      }
+    } else if (phase === 'closing') {
+      const dur = 0.85;
+      const t = clamp(phaseTime / dur, 0, 1);
+      const e = easeInOutCubic(t);
+      flapAngle = 1 - e;
+      envCY = envCYLow + (envCYBase - envCYLow) * e;
+      if (t >= 1) {
+        spawnDissolveParticles();
+        phase = 'dissolving';
+        phaseTime = 0;
+        setStatus('bouquet.dissolving', true);
+      }
+    } else if (phase === 'dissolving') {
+      if (phaseTime >= 1.75) {
+        phase = 'blooming';
+        phaseTime = 0;
+        setStatus('bouquet.blooming', true);
+      }
+    } else if (phase === 'blooming') {
+      updateFloatingPetals(dt);
+      if (phaseTime >= 2.8) {
+        phase = 'bloomed';
+        phaseTime = 0;
+        bouquetCaption.classList.add('visible');
+        setStatus('bouquet.bloomed', true);
+      }
+    } else if (phase === 'bloomed') {
+      // Stays gracefully blooming with shifting light — no replay screen!
+      updateFloatingPetals(dt);
+    }
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, W, H);
+
+    if (phase === 'dissolving' || phase === 'blooming' || phase === 'bloomed') {
+      pCtx.clearRect(0, 0, W, H);
+    }
+
+    drawStars();
+
+    if (phase === 'sealed' || phase === 'opening' || phase === 'rising' || phase === 'typing' || phase === 'reading' || phase === 'retracting' || phase === 'closing') {
+      drawEnvelope(1, flapAngle, phase === 'sealed' || phase === 'opening', flapAlpha);
+    } else if (phase === 'dissolving') {
+      drawDissolve(clamp(phaseTime / 1.75, 0, 1));
+    } else if (phase === 'blooming') {
+      drawBouquet(clamp(phaseTime / 2.8, 0, 1));
+    } else if (phase === 'bloomed') {
+      drawBouquet(1);
+    }
+  }
+
+  function loop(ts) {
+    if (!lastFrame) lastFrame = ts;
+    const dt = Math.min(0.05, (ts - lastFrame) / 1000);
+    lastFrame = ts;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('resize', resize);
+  prepareLetterLines();
+  resize();
+  setStatus('letter.sealed', false);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
